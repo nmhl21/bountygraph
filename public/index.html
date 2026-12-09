@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BountyGraph — a bug-bounty hunter's graph (Neo4j)</title>
+<link rel="stylesheet" href="/vendor/vis-network.min.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🕸️ BountyGraph</h1>
+    <p class="sub">One hunter's real bug-bounty data — programs, assets, findings — as a Neo4j graph, queryable in Cypher.</p>
+    <p class="honest">Honest numbers: <strong>14 findings submitted</strong>, estimated <strong id="estRange">…</strong> (estimates, not wins) — <strong>total paid so far: $0</strong>.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="stats" class="cards"></section>
+
+  <section class="panel">
+    <h2>Graph</h2>
+    <p class="hint">Curated layer: researcher → programs → assets, findings → programs → reports. Click a node for details. Bulk slug programs (224, from the hunted-targets list) are in the database but hidden here to keep the drawing readable — query them below.</p>
+    <div id="network"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:#a78bfa"></i>Researcher</span>
+      <span><i class="dot" style="background:#60a5fa"></i>Program</span>
+      <span><i class="dot" style="background:#f87171"></i>Finding (Severe/High)</span>
+      <span><i class="dot" style="background:#fbbf24"></i>Finding (Medium)</span>
+      <span><i class="dot" style="background:#34d399"></i>Finding (Low/Info)</span>
+      <span><i class="dot" style="background:#4ade80"></i>Asset</span>
+      <span><i class="dot" style="background:#9ca3af"></i>Report</span>
+    </div>
+    <div id="nodeDetail" class="detail">Click any node to see its properties.</div>
+    <button id="resetGraph" class="btn">Reset to full graph</button>
+  </section>
+
+  <section class="panel">
+    <h2>Cypher console</h2>
+    <p class="hint">Read-only queries against the live Neo4j database. Writes are rejected by the server.</p>
+    <div class="presets" id="presets"></div>
+    <textarea id="cypher" rows="7" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="runQuery" class="btn primary">▶ Run query</button>
+      <span id="queryStatus" class="status"></span>
+    </div>
+    <div id="queryError" class="error" hidden></div>
+    <div id="queryResult"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Submitted findings</h2>
+    <div class="tablewrap"><table id="findingsTable">
+      <thead><tr><th>ID</th><th>Finding</th><th>Program</th><th>Severity</th><th>Estimate</th><th>Status</th><th>Sent</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Programs <span id="programCount" class="muted"></span></h2>
+    <div class="row">
+      <label>Status
+        <select id="statusFilter">
+          <option value="">all</option>
+          <option value="submitted">submitted</option>
+          <option value="hunted-0">hunted — 0 findings</option>
+          <option value="parked">parked</option>
+          <option value="triaged-no-go">triaged — no-go</option>
+          <option value="triaged-unverified">triaged — unverified</option>
+          <option value="closed-0">closed — $0</option>
+        </select>
+      </label>
+      <label>Search <input id="programSearch" type="search" placeholder="program, platform, rail…"></label>
+    </div>
+    <div class="tablewrap"><table id="programsTable">
+      <thead><tr><th>Program</th><th>Platform</th><th>Max reward</th><th>Rail</th><th>Status</th><th>Note</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <footer>
+    <p>Data: hunter <strong>nmhl21</strong>, Nov–Dec 2026. Sources: <code>data/curated.json</code> + <code>data/hunted-slugs.txt</code> (from <code>hunted-targets.md</code>). Seed: <code>cypher/seed.cypher</code> — paste it into Neo4j Browser to rebuild this graph anywhere. No wallet addresses, emails or credentials are stored in this repo.</p>
+    <p>Built for <strong>Relate by Neo4j</strong> (Devpost). Prizes are hardware (Mac Studio / Mac mini), 3 winners of 927.</p>
+  </footer>
+</main>
+
+<script src="/vendor/vis-network.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "bountygraph",
+  "version": "0.1.0",
+  "description": "BountyGraph — a graph database of one bug-bounty hunter's real programs, assets and findings, queryable in Cypher. Built for Relate by Neo4j.",
+  "license": "MIT",
+  "private": false,
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/seed.js",
+    "generate-seed": "python3 scripts/generate-seed.py"
+  },
+  "dependencies": {
+    "neo4j-driver": "^5.26.0"
+  },
+  "devDependencies": {
+    "vis-network": "^9.1.9"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
