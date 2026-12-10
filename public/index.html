@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BountyGraph — a bug-bounty hunter's graph (Neo4j)</title>
+<title>BountyGraph — a bug-bounty hunter's graph (Relate)</title>
 <link rel="stylesheet" href="/vendor/vis-network.min.css">
 <link rel="stylesheet" href="/styles.css">
 </head>
@@ -11,7 +11,7 @@
 <header>
   <div class="wrap">
     <h1>🕸️ BountyGraph</h1>
-    <p class="sub">One hunter's real bug-bounty data — programs, assets, findings — as a Neo4j graph, queryable in Cypher.</p>
+    <p class="sub">One hunter's real bug-bounty data — programs, assets, findings — as a Relate graph, queryable in Cypher.</p>
     <p class="honest">Honest numbers: <strong>14 findings submitted</strong>, estimated <strong id="estRange">…</strong> (estimates, not wins) — <strong>total paid so far: $0</strong>.</p>
   </div>
 </header>
@@ -38,7 +38,7 @@
 
   <section class="panel">
     <h2>Cypher console</h2>
-    <p class="hint">Read-only queries against the live Neo4j database. Writes are rejected by the server.</p>
+    <p class="hint">Read-only queries against the live Relate store. Writes are rejected by the server.</p>
     <div class="presets" id="presets"></div>
     <textarea id="cypher" rows="7" spellcheck="false"></textarea>
     <div class="row">
@@ -80,7 +80,7 @@
   </section>
 
   <footer>
-    <p>Data: hunter <strong>nmhl21</strong>, Nov–Dec 2026. Sources: <code>data/curated.json</code> + <code>data/hunted-slugs.txt</code> (from <code>hunted-targets.md</code>). Seed: <code>cypher/seed.cypher</code> — paste it into Neo4j Browser to rebuild this graph anywhere. No wallet addresses, emails or credentials are stored in this repo.</p>
+    <p>Data: hunter <strong>nmhl21</strong>, Nov–Dec 2026. Sources: <code>data/curated.json</code> + <code>data/hunted-slugs.txt</code> (from <code>hunted-targets.md</code>). Seed: <code>cypher/seed.cypher</code> — load it with <code>relate pull</code> to rebuild this graph anywhere. No wallet addresses, emails or credentials are stored in this repo.</p>
     <p>Built for <strong>Relate by Neo4j</strong> (Devpost). Prizes are hardware (Mac Studio / Mac mini), 3 winners of 927.</p>
   </footer>
 </main>
