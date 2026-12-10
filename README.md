@@ -16,10 +16,18 @@ Estimates are estimates, not wins. Most findings are still awaiting triage, and 
 
 ## What it does
 
-- **Real Neo4j database** (Community 5.26) seeded from `cypher/seed.cypher` — 276 `Program`, 14 `Finding`, 16 `Asset`, 14 `Report`, 1 `Researcher` node.
+- **Real Relate store** (`bountygraph.rl`, single file) — 276 `Program`, 14 `Finding`, 16 `Asset`, 14 `Report`, 1 `Researcher` node. The store was pulled from the local Neo4j seed with `relate pull` (data + 5 uniqueness constraints); the human-readable seed is `cypher/seed.cypher`.
 - **Web UI** (`public/`): live graph visualisation (vis-network), a **read-only Cypher console** with preset showcase queries, findings table, searchable programs table, and a stats dashboard.
 - **Read-only API**: the server rejects every write query (`CREATE`, `MERGE`, `DELETE`, `SET`, …), so the console is safe to demo.
 - **Reproducible seed**: `scripts/generate-seed.py` rebuilds `cypher/seed.cypher` from `data/curated.json` + the hunter's `hunted-targets.md` slug list. Re-running the seed is idempotent (`MERGE … ON CREATE SET`).
+
+## How it uses Relate
+
+- **Mode: single file** — the whole graph lives in one file, `bountygraph.rl` (299 KB), committed to this repo.
+- **Why this mode:** one inspectable file judges can open with the Relate CLI (`relate --database ./bountygraph.rl --read-only "MATCH (n) RETURN count(n) AS n"`), no server to deploy, no account to create, and the graph ships in the repo.
+- **What the graph models:** a hunter's real programs (with platform, max reward, payout rail, fee, status), their in-scope assets, submitted findings (severity, CVSS, estimated value, downgrade risk), and the reports that carried them — all linked researcher → programs → assets, findings → programs → reports.
+- **How the app talks to it:** the Node app is unchanged — it still speaks Bolt via `neo4j-driver` to `relate serve --bolt 7687`. Relate 1.6.0 speaks Bolt 4.4/5.4, so **no code changes were needed** to swap the database. The store is served read-only (`--read-only`), and the API rejects every write query anyway.
+- **Seed provenance:** the store was built with `relate pull` from the local Neo4j 5.26 that originally held the seed (data + 5 uniqueness constraints copied over). The canonical human-readable seed remains `cypher/seed.cypher`.
 
 ## Data model
 
@@ -40,49 +48,64 @@ Program statuses: `submitted`, `hunted-0`, `parked`, `triaged-no-go`, `triaged-u
 
 ## Quickstart
 
-### Option A — local Neo4j (no account needed)
+### Prerequisites
+
+- Node.js 18+
+- Relate CLI v1.6.0 — install with the signature-checked installer:
+  `curl -sSfL https://relatedb.ai/install.sh | bash`, then `relate --version`.
+
+### Run with Relate (recommended)
 
 ```bash
-# 1. Neo4j 5.x running locally (Community tarball or Docker)
-#    docker compose up -d neo4j        # or: neo4j start
-#    default bolt://127.0.0.1:7687, user neo4j / password bountygraph
-#    (set the password first: neo4j-admin dbms set-initial-password bountygraph)
+# 1. Serve the Relate store over Bolt (read-only)
+relate serve --database ./bountygraph.rl --bolt 7687 --read-only \
+  --auth neo4j:bountygraph --bolt-identity Neo4j/5.26.0
 
-# 2. Install + seed + run
+# 2. Install + run the app (new terminal)
 npm install
-npm run seed        # loads cypher/seed.cypher via Bolt
 npm start           # http://127.0.0.1:3000/
 ```
 
-Low-memory note: the demo database runs fine with a 256 MB heap
-(`server.memory.heap.max_size=256m`, pagecache 128 MB) — the whole graph is ~300 nodes.
+The app connects to `bolt://127.0.0.1:7687` with user `neo4j` /
+password `bountygraph` (same defaults as before — set them with
+`NEO4J_URI` / `NEO4J_USER` / `NEO4J_PASSWORD` if you change them).
 
-### Option B — Neo4j Aura (free tier)
-
-Point the app at your Aura instance instead:
-
-```bash
-NEO4J_URI=neo4j+s://<your-instance>.databases.neo4j.io \
-NEO4J_USER=neo4j NEO4J_PASSWORD='<your-password>' \
-npm run seed && npm start
-```
-
-Aura requires an account you create yourself on neo4j.com — the repo never creates accounts or credentials for you.
-
-### Option C — Docker Compose (everything at once)
+### Inspect the store directly
 
 ```bash
-cp .env.example .env   # set NEO4J_PASSWORD
-docker compose up --build
-# app on http://localhost:3000, Neo4j Browser on http://localhost:7474
+relate --database ./bountygraph.rl --read-only --mode envelope \
+  "MATCH (n) RETURN labels(n) AS labels, count(*) AS nodes ORDER BY nodes DESC"
+relate info --database ./bountygraph.rl   # constraints + index catalog
 ```
+
+### Rebuilding the store (optional)
+
+The shipped `bountygraph.rl` was built with `relate pull` from the local
+Neo4j 5.26 that originally held the seed. To rebuild from the canonical
+seed instead: load `cypher/seed.cypher` into a local Neo4j
+(`npm run seed`), then `relate pull --from neo4j.env --database
+./bountygraph.rl`, where `neo4j.env` holds `NEO4J_URI` / `NEO4J_USERNAME` /
+`NEO4J_PASSWORD` / `NEO4J_DATABASE` and is never committed.
+
+### Legacy: local Neo4j / Aura
+
+The app is Bolt-agnostic, so it also runs against a local Neo4j 5.26
+(`npm run seed && npm start`) or an Aura free-tier instance
+(`NEO4J_URI=neo4j+s://<your-instance>.databases.neo4j.io ...`). Those
+paths predate the Relate port; the submission runs on Relate.
+
+### Docker Compose (legacy, untested)
+
+`docker-compose.yml` still starts a Neo4j service (the pre-port setup)
+and is untested on this VM (`docker run` is broken here). Use the Relate
+quickstart above instead.
 
 ## API
 
 | Endpoint | What it does |
 |---|---|
 | `GET /` | the UI |
-| `GET /api/health` | Neo4j connectivity check |
+| `GET /api/health` | Relate connectivity check (Bolt) |
 | `GET /api/stats` | counts + estimated-vs-paid totals |
 | `GET /api/findings` | submitted findings, worst first |
 | `GET /api/programs[?status=…]` | all programs (filter by status) |
@@ -104,21 +127,22 @@ See `cypher/showcase.cypher` (also the preset buttons in the UI):
 
 ```
 bountygraph/
-├── server.js            # Node http server + read-only Cypher API (neo4j-driver)
+├── bountygraph.rl       # the Relate store (single file, 321 nodes / 97 rels, 5 constraints)
+├── server.js            # Node http server + read-only Cypher API (neo4j-driver, Bolt)
 ├── public/              # UI: index.html, app.js, styles.css, vendor/vis-network
 ├── data/
 │   ├── curated.json     # 52 curated programs, 14 findings, 16 assets (hand-checked)
 │   └── hunted-slugs.txt # 224 bulk programs, generated from hunted-targets.md
 ├── cypher/
-│   ├── seed.cypher      # canonical seed — paste into Neo4j Browser, or `npm run seed`
+│   ├── seed.cypher      # canonical seed — the source `relate pull` built the store from
 │   └── showcase.cypher  # 10 preset queries with comments
 ├── scripts/
 │   ├── generate-seed.py # rebuilds seed.cypher from data/ + hunted-targets.md
-│   └── seed.js          # loads seed.cypher into Neo4j over Bolt
+│   └── seed.js          # loads seed.cypher into Neo4j over Bolt (seed source only)
 ├── docs/
 │   ├── DEVPOST.md       # draft submission text
 │   └── VIDEO-SCRIPT.md  # ≤2-minute demo video script
-├── docker-compose.yml   # neo4j + app
+├── docker-compose.yml   # legacy Neo4j setup (pre-port; untested)
 └── Dockerfile
 ```
 
